@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Đại hội Chi hội 52.CNTT.C – video mô phỏng</title>
+<meta name="claude:search" content="Video hoạt hình mô phỏng Đại hội Chi hội sinh viên 52.CNTT.C nhiệm kỳ 2026-2027 theo kịch bản: nhân vật chibi có tên trên đầu, đại biểu giơ tay hiệp thương, bầu BCH, kèm nhạc. Bấm Phát để xem.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3efe6;--ink:#1c1b19;--pan:#fff;--ac:#1b3fae;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17171b;--ink:#eee;--pan:#25252c}}
+:root[data-theme=dark]{--bg:#17171b;--ink:#eee;--pan:#25252c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:12px}
+.v{position:relative;background:#000;border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(0,0,0,.72);color:#fff;font-size:clamp(13px,2.4vw,18px);min-height:2.6em}
+#go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,15,40,.65)}
+#go button{font-size:22px;padding:14px 32px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #8885;background:var(--pan);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ac)}
+#go button{background:var(--ac);color:#fff;border:0}
+#pr{flex:1;min-width:140px;height:8px;background:#8883;border-radius:4px;overflow:hidden}#pr i{display:block;height:100%;width:0;background:var(--ac)}
+small{opacity:.7}
+</style></head><body><main>
+<div class="v"><canvas id="c" width="960" height="540"></canvas><div id="cap"></div><div id="go"><button id="st">▶ Phát video</button></div></div>
+<div class="bar"><button id="pp">Tạm dừng</button><button id="rp">Phát lại</button><button id="sp">Tốc độ 1×</button><button id="mu">Âm thanh: bật</button><button id="vo">Giọng đọc: tắt</button><div id="pr"><i></i></div></div>
+<p><small>Muốn đổi tên hội viên: sửa mảng GEN trong mã nguồn. Giọng đọc mặc định tắt; bấm "Giọng đọc" để bật nếu máy có giọng tiếng Việt.</small></p>
+</main><script>
+const $=i=>document.getElementById(i),C=$('c'),X=C.getContext('2d');
+let T=0,spd=1,playing=false,idx=-1,el=0,spk=null,slide='Đại hội Chi hội 52.CNTT.C',vt='',clapT=0,perform=false,muted=false,boxN=0,boxOn=false,rest=false,lastL=null,done=false;
+let AL=[],AR={};
+const NM=['Đỗ Khánh Nguyên','Nguyễn Ngọc Minh Thư','Vỏ Hoàng Vĩnh','Thái Gia Tuệ','Trần Ngọc Bảo Trân'],ID=['ng','thu','vi','tue','tran'];
+const GEN=Array.from({length:15},(_,i)=>'Hội viên '+(i+1));
+const RY=[325,370,420,475],RX=[200,340,480,620,760];
+const DS={ng:[400,205],thu:[480,205],vi:[560,205],tue:[780,228],tran:[850,228]};
+const LEC=[620,248];
+function mk(id,name,x,y,mat){const a={id,name,x,y,s:1,sit:0,arm:null,armAt:0,path:[],w:0,mv:false,stand:false,mat,home:[x,y],skin:['#e9b07a','#dba06a','#f0bf90'][AL.length%3]};AL.push(a);AR[id]=a;return a}
+function init(){AL=[];AR={};T=0;idx=-1;el=0;spk=null;vt='';clapT=0;perform=false;boxN=0;boxOn=false;rest=false;lastL=null;done=false;slide='Đại hội Chi hội 52.CNTT.C';
+ ID.concat(GEN.map((_,i)=>'g'+i)).forEach((id,i)=>{const h=[RX[i%5],RY[Math.floor(i/5)]];const a=mk(id,i<5?NM[i]:GEN[i-5],1010,500,1);a.home=h});
+ [['thay','Thầy Âu Bửu Long',345],['gt','Đại biểu Đoàn khoa',395],['gk','Đại biểu Liên Chi hội',445]].forEach(([id,n,y])=>{const a=mk(id,n,1010,500,1);a.home=[70,y]});
+ mk('mc','MC Hà Anh',290,242,0);mk('ktv','Trung Kiên',915,528,0).sit=1;
+ const p=(id,x,y)=>{AR[id].x=x;AR[id].y=y;AR[id].stand=true};p('vi',890,466);p('tue',948,440);p('tran',948,470);AR.mc.stand=true;
+ AL.forEach(a=>{if(!['vi','tue','tran','mc','ktv'].includes(a.id)){a.path=[{x:a.home[0],y:a.home[1],w:0}];a.w=AL.indexOf(a)*.3}});AR.mc.stand=true}
+function go(id,pts,st){const a=AR[id];a.path=pts.map(p=>({x:p[0],y:p[1],w:p[2]||0,cb:p[3]}));a.w=0;a.stand=!!st}
+function arm(k){AL.forEach(a=>{if(a.id!='mc'){a.arm=k;a.armAt=T+Math.random()*.8}})}
+function stand(b){AL.forEach(a=>{if(!['mc','ktv'].includes(a.id))a.stand=b})}
+function clap(s){clapT=T+s;clapSnd(s)}
+function home(id){return DS[id]||AR[id].home}
+function goStage(l){l.forEach(id=>go(id,[DS[id]],false))}
+function retL(){if(lastL){go(lastL,[home(lastL)],false);lastL=null}}
+function sp(id){spk=id}
+// âm thanh
+let AC,MG,mt=null,mi=0;
+function ac(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;MG.connect(AC.destination)}if(AC.state=='suspended')AC.resume()}
+function tn(f,d,v,ty){if(muted||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.05)}
+const SC={youth:[[262,330,392,523,392,330,392,659],150,'triangle',.07],calm:[[220,262,330,262,294,262,247,262],420,'sine',.06],flag:[[196,262,330,392,330,262],700,'square',.035],bg:[[294,370,440,370,330,294,330,370],330,'sine',.06]};
+function music(k){clearInterval(mt);mt=null;if(!k)return;const s=SC[k];mi=0;mt=setInterval(()=>{if(playing)tn(s[0][mi++%s[0].length],s[1]/600,s[3],s[2])},s[1])}
+function clapSnd(s){if(muted||!AC)return;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=2200;const cg=AC.createGain();cg.gain.value=.16;hp.connect(cg);cg.connect(MG);for(let i=0;i<s*12;i++){const b=AC.createBuffer(1,900,44100),d=b.getChannelData(0);for(let j=0;j<900;j++)d[j]=(Math.random()*2-1)*Math.exp(-j/160);const n=AC.createBufferSource();n.buffer=b;n.playbackRate.value=.9+Math.random()*.4;n.connect(hp);n.start(AC.currentTime+Math.random()*s)}}
+let vo=false;
+function viVoice(){const v=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(x=>/^vi/i.test(x.lang));return v.find(x=>/natural|online|google|hoaimy|namminh/i.test(x.name))||v[0]}
+function say(t){if(!vo||muted||!t||!window.speechSynthesis)return;const v=viVoice();if(!v)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/CNTT/g,'Công nghệ thông tin'));u.voice=v;u.lang=v.lang;u.rate=.95;speechSynthesis.speak(u)}
+// kịch bản
+const ST=[];function S(d,c,s,f,L){ST.push({d,c,s,f,L})}
+function V(w){S(3,'Đại biểu đồng ý với '+w+' → hiệp thương bằng cách giơ tay','Đại biểu nào đồng ý, đề nghị hiệp thương bằng cách giơ tay.',()=>{arm('up');vt='✋ Đồng ý: cả hội trường giơ tay'});
+ S(2.4,'Đại biểu không đồng ý hoặc có ý kiến khác → giơ tay','Đại biểu nào không đồng ý hoặc có ý kiến khác, đề nghị giơ tay.',()=>{vt='✋ Không đồng ý: không có ai giơ tay'});
+ S(2.4,'Không có ý kiến. 100% đại biểu thống nhất','Không có. Một trăm phần trăm đại biểu thống nhất.',()=>{vt='✔ 100% thống nhất';clap(2)})}
+function lect(id,d,c,s,sl){S(d,c,s,()=>{slide=sl;sp(id);if(lastL!=id)go(id,[LEC],true);lastL=id},id)}
+function after(f){const t=ST[ST.length-1],f0=t.f;t.f=()=>{f0();f()}}
+S(6,'Chuẩn bị: đại biểu vào hội trường, điểm danh, lễ tân đón tiếp','Đại biểu vào hội trường, điểm danh hội viên.',()=>{music('youth');sp(null);setTimeout(()=>{},0)});
+S(5,'MC: Đại hội Chi hội 52.CNTT.C xin được phép bắt đầu. Mời toàn thể đứng lên chào cờ (Quốc ca, Bài ca HSV)','Chương trình Đại hội xin được phép bắt đầu. Trân trọng kính mời các đồng chí đứng lên làm lễ chào cờ. Chào cờ! Chào!',()=>{['vi','tue','tran'].forEach(i=>go(i,[AR[i].home],false));slide='Chào cờ';sp('mc');stand(true);arm('chest');music('flag')});
+S(2.5,'Thôi! Mời quý đại biểu và toàn thể đại hội an tọa','Thôi! Kính mời quý đại biểu an tọa.',()=>{stand(false);music(null)});
+S(4.5,'MC tuyên bố lý do: hiệp thương chọn ra Ban Chấp hành Chi hội nhiệm kỳ 2026–2027','Đây là lý do của Đại hội ngày hôm nay.',()=>{slide='Tuyên bố lý do';sp('mc')});
+S(6,'Giới thiệu đại biểu: Thầy Âu Bửu Long (CVHT), đại diện Đoàn khoa và Liên Chi hội khoa','Xin trân trọng giới thiệu thầy Âu Bửu Long, cùng các đại biểu Đoàn khoa và Liên Chi hội khoa.',()=>{slide='Giới thiệu đại biểu';sp('mc');['thay','gt','gk'].forEach(i=>{AR[i].stand=true;AR[i].arm='up';AR[i].armAt=T})});
+S(2.5,'Đại hội nhiệt liệt hoan nghênh các đại biểu','Đề nghị Đại hội nhiệt liệt hoan nghênh.',()=>{stand(false);clap(2.5)});
+S(4.5,'MC trình Đoàn Chủ tịch gồm 3 đồng chí: Khánh Nguyên, Minh Thư, Hoàng Vĩnh','Xin trình Đoàn Chủ tịch gồm ba đồng chí: Khánh Nguyên, Minh Thư, Hoàng Vĩnh.',()=>{slide='Đoàn Chủ tịch';sp('mc')});
+V('danh sách Đoàn Chủ tịch');
+S(4,'MC nhường quyền điều khiển Đại hội cho Đoàn Chủ tịch, mời lên vị trí','Xin nhường quyền điều khiển đại hội cho Đoàn Chủ tịch. Chúc Đại hội thành công tốt đẹp.',()=>{music('calm');goStage(['ng','thu','vi']);clap(2)});
+S(4,'Đoàn Chủ tịch giới thiệu Đoàn Thư ký: Gia Tuệ, Bảo Trân','Xin giới thiệu Đoàn Thư ký gồm hai đồng chí: Gia Tuệ, Bảo Trân.',()=>{music(null);slide='Đoàn Thư ký';sp('ng')});
+V('danh sách Đoàn Thư ký');
+S(3,'Mời Đoàn Thư ký lên vị trí','Mời Đoàn Thư ký lên vị trí làm việc.',()=>{music('calm');goStage(['tue','tran']);clap(1.5)});
+lect('thu',4,'Đ/c Minh Thư thay mặt Đoàn Chủ tịch báo cáo tình hình đại biểu tham dự','Báo cáo tình hình đại biểu tham dự Đại hội.','Báo cáo tình hình tham gia');
+lect('thu',4,'Đ/c Minh Thư trình bày chương trình Đại hội','Xin trình bày chương trình Đại hội.','Chương trình Đại hội');
+V('chương trình Đại hội');
+lect('vi',4.5,'Đ/c Hoàng Vĩnh trình bày Báo cáo tổng kết công tác Hội và phong trào sinh viên 3 tháng đầu nhiệm kỳ','Báo cáo tổng kết công tác Hội và phong trào sinh viên ba tháng đầu nhiệm kỳ.','Báo cáo tổng kết');
+lect('thu',4,'Đ/c Minh Thư trình bày tóm tắt phương hướng công tác Hội và phong trào sinh viên 2026–2027','Phương hướng công tác Hội và phong trào sinh viên.','Phương hướng');
+lect('ng',4,'Đ/c Khánh Nguyên trình bày Báo cáo kiểm điểm Ban Chấp hành Chi hội lâm thời','Báo cáo kiểm điểm Ban Chấp hành lâm thời.','Kiểm điểm');
+S(3.5,'Góp ý hoàn thiện văn kiện: không có đại biểu nào phát biểu','Mời đại biểu góp ý văn kiện. Không có ý kiến.',()=>{slide='Góp ý văn kiện';sp('thu')});
+lect('ng',4,'Đ/c Nguyên thay mặt BCH lâm thời tuyên bố mãn nhiệm kỳ','Tôi xin tuyên bố nhiệm kỳ của Ban Chấp hành lâm thời đến đây là kết thúc.','Mãn nhiệm kỳ');
+lect('vi',4,'Đ/c Hoàng Vĩnh trình bày đề án nhân sự Ban Chấp hành Chi hội','Đề án nhân sự Ban Chấp hành Chi hội nhiệm kỳ mới.','Đề án nhân sự');
+V('đề án nhân sự');
+S(4,'Danh sách ứng cử viên BCH: Khánh Nguyên, Minh Thư, Hoàng Vĩnh','Danh sách ứng cử viên gồm ba đồng chí.',()=>{slide='Danh sách ứng cử';sp('ng')});
+V('danh sách ứng cử viên');
+S(3.5,'Hiệp thương bầu Ban Chấp hành: đồng ý giơ tay','Chúng ta tiến hành hiệp thương bầu Ban Chấp hành.',()=>{slide='Hiệp thương bầu BCH';sp('ng')});
+V('danh sách tham gia Ban Chấp hành');
+S(4.5,'Hội nghị BCH lần 1: BCH mới cùng đại diện Liên Chi hội khoa ra ngoài bầu chức danh chủ chốt','Kính mời đại diện Liên Chi hội khoa và các ủy viên Ban Chấp hành tiến hành Hội nghị lần một.',()=>{slide='Hội nghị BCH lần 1';sp('ng');music('calm');['ng','thu','vi','gk'].forEach(i=>go(i,[[-40,262]],false))});
+lect('gk',5,'Đại diện Liên Chi hội công bố: Khánh Nguyên – Chi hội trưởng, Minh Thư – Chi hội phó','Xin công bố: đồng chí Khánh Nguyên, Chi hội trưởng. Đồng chí Minh Thư, Chi hội phó. Xin chúc mừng các đồng chí.','Công bố chức danh');
+after(()=>{music(null);['ng','thu','vi'].forEach(i=>go(i,[AR[i].home],false));clap(3)});
+S(5,'Chi hội trưởng Nguyên cùng BCH lên nhận nhiệm vụ, hứa trước Đại hội','Chúng tôi xin hứa đoàn kết thống nhất cao, phát huy tinh thần tập thể, điều hành tốt công tác Hội và phong trào sinh viên.',()=>{slide='BCH nhận nhiệm vụ';sp('ng');[['ng',440],['thu',520],['vi',600]].forEach(([i,x])=>go(i,[[x,262]],true));clap(3)});
+S(2.5,'Mời các đồng chí về chỗ','Xin cảm ơn đại hội. Mời các đồng chí về chỗ.',()=>{sp(null);['ng','thu','vi'].forEach(i=>go(i,[AR[i].home],false))});
+lect('gk',5,'Đại diện BCH Liên Chi hội khoa phát biểu chỉ đạo Đại hội','Trân trọng kính mời đồng chí đại diện Liên Chi hội khoa phát biểu chỉ đạo Đại hội.','Phát biểu chỉ đạo');
+S(3,'Đoàn Chủ tịch và toàn thể Đại hội cảm ơn ý kiến chỉ đạo','Xin trân trọng cảm ơn ý kiến phát biểu chỉ đạo sâu sắc của đồng chí.',()=>{slide='Cảm ơn';sp('ng');clap(3)});
+lect('tran',4,'Đ/c Bảo Trân đại diện Đoàn Thư ký trình dự thảo Nghị quyết Đại hội','Xin trình dự thảo Nghị quyết Đại hội Chi hội nhiệm kỳ 2026 đến 2027.','Nghị quyết');
+V('dự thảo Nghị quyết Đại hội');
+S(5,'Chào cờ bế mạc: Đại hội Chi hội 52.CNTT.C nhiệm kỳ 2026–2027 kết thúc thành công','Đại hội đến đây là kết thúc. Xin chân thành cảm ơn các đồng chí.',()=>{slide='Bế mạc';sp('mc');stand(true);arm('chest');music('flag')});
+S(3.5,'Hết – cảm ơn bạn đã xem','Xin cảm ơn.',()=>{music(null);stand(false);arm(null);clap(4);done=true});
+const TOT=ST.reduce((s,x)=>s+x.d,0);
+function start(i){idx=i;el=0;const s=ST[i];if(lastL&&s.L!=lastL)retL();vt='';arm(null);s.f&&s.f();$('cap').textContent=s.c;say(s.s)}
+// vẽ
+function rr(x,y,w,h,r,f){X.fillStyle=f;X.beginPath();X.roundRect(x,y,w,h,r);X.fill()}
+function wrap(t,x,y,mw,lh){X.textAlign='center';const w=t.split(' ');let l='';w.forEach(s=>{if(X.measureText(l+' '+s).width>mw&&l){X.fillText(l,x,y);y+=lh;l=s}else l=l?l+' '+s:s});X.fillText(l,x,y)}
+function star(cx,cy,R,f){X.fillStyle=f;X.beginPath();for(let i=0;i<10;i++){const r=i%2?R*.4:R,a=-Math.PI/2+i*Math.PI/5;X.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}X.fill()}
+function hall(){X.fillStyle='#d9d2c3';X.fillRect(0,0,960,205);X.fillStyle='#bfb5a2';X.fillRect(0,180,960,25);
+ rr(190,26,560,102,6,'#1e7fc4');X.fillStyle='#ffd400';X.textAlign='center';X.font='bold 33px system-ui';X.fillText('ĐẠI HỘI CHI HỘI 52.CNTT.C',470,78);X.font='bold 20px system-ui';X.fillText('NHIỆM KỲ 2026 – 2027',470,108);
+ rr(70,30,90,62,3,'#d62828');star(115,61,20,'#ffd400');
+ rr(780,34,160,100,4,'#fff');X.fillStyle='#1b3fae';X.font='bold 14px system-ui';wrap(slide,860,70,140,18);
+ X.fillStyle='#8a6446';X.fillRect(0,205,960,45);X.fillStyle='#6f4f35';X.fillRect(0,247,960,5);
+ const g=X.createLinearGradient(0,252,0,540);g.addColorStop(0,'#a97f55');g.addColorStop(1,'#7e5a3a');X.fillStyle=g;X.fillRect(0,252,960,288);
+ X.strokeStyle='rgba(0,0,0,.08)';for(let i=0;i<14;i++){X.beginPath();X.moveTo(0,262+i*20);X.lineTo(960,262+i*20);X.stroke()}
+ AL.forEach(a=>{if(a.mat)rr(a.home[0]-17*a.s,a.home[1]-4,34*a.s,9*a.s,3,'#4e5560')});
+ rr(944,400,16,110,2,'#5a3b24');X.fillStyle='#fff';X.font='11px system-ui';X.fillText('Cửa',952,395)}
+function obj(y,f){return{y,f}}
+function table(cx,cy,w,lab,bg,fg){return obj(cy,()=>{rr(cx-w/2,cy-26,w,26,3,'#7a5232');rr(cx-w/2+6,cy-22,w-12,18,3,bg);X.strokeStyle='#222';X.lineWidth=1;X.strokeRect(cx-w/2+6,cy-22,w-12,18);X.fillStyle=fg;X.font='bold 12px system-ui';X.textAlign='center';X.fillText(lab,cx,cy-9)})}
+function person(a){const s=a.s,x=a.x;let y=a.y;const sit=a.sit,fr=y<312,ar=(T<clapT&&a.id!='mc')?'clap':(a.arm&&T>=a.armAt?a.arm:null);
+ const bob=a.mv?Math.abs(Math.sin(T*11))*2.5*s:0,by=(sit?y-6*s:y)-bob;
+ X.fillStyle='rgba(0,0,0,.22)';X.beginPath();X.ellipse(x,y,13*s,4*s,0,0,7);X.fill();
+ if(!sit){X.fillStyle='#596075';const sw=a.mv?Math.sin(T*11)*3*s:0;X.fillRect(x-7*s+sw,by-14*s,5*s,14*s);X.fillRect(x+2*s-sw,by-14*s,5*s,14*s)}
+ rr(x-10*s,by-38*s,20*s,26*s,6*s,'#aab7cd');rr(x-6*s,by-36*s,12*s,23*s,4*s,'#f5cb4a');
+ const sh=by-33*s,R=4*s;X.fillStyle='#aab7cd';
+ X.beginPath();X.arc(x-12*s,sh+9*s,R,0,7);X.fill();
+ if(ar=='up'){X.strokeStyle='#aab7cd';X.lineWidth=5*s;X.lineCap='round';X.beginPath();X.moveTo(x+10*s,sh+2*s);X.lineTo(x+13*s,sh-20*s);X.stroke();X.fillStyle=a.skin;X.beginPath();X.arc(x+13*s,sh-23*s,4.5*s,0,7);X.fill()}
+ else if(ar=='chest'){X.beginPath();X.arc(x+3*s,sh+8*s,R,0,7);X.fill();X.fillStyle=a.skin;X.beginPath();X.arc(x+3*s,sh+7*s,3*s,0,7);X.fill()}
+ else if(ar=='clap'){const o=Math.sin(T*16)*3*s;X.fillStyle=a.skin;X.beginPath();X.arc(x-3*s+o,sh+3*s,4*s,0,7);X.arc(x+3*s-o,sh+3*s,4*s,0,7);X.fill()}
+ else{X.beginPath();X.arc(x+12*s,sh+9*s,R,0,7);X.fill()}
+ const hy=by-49*s;X.fillStyle=a.skin;X.beginPath();X.arc(x,hy,11*s,0,7);X.fill();
+ X.fillStyle='#35261b';X.beginPath();if(fr){X.arc(x,hy-1*s,11.5*s,Math.PI,0)}else{X.arc(x,hy,11.5*s,0,7)}X.fill();
+ if(fr){X.fillStyle='#222';X.beginPath();X.arc(x-4*s,hy+1*s,1.4*s,0,7);X.arc(x+4*s,hy+1*s,1.4*s,0,7);X.fill();X.strokeStyle='#222';X.lineWidth=1;X.beginPath();if(spk==a.id&&playing){X.ellipse(x,hy+6*s,2.5*s,1+Math.abs(Math.sin(T*14))*2*s,0,0,7)}else{X.arc(x,hy+4*s,3*s,.2,Math.PI-.2)}X.stroke()}
+ const ty=hy-17*s-4;X.font='bold 11px system-ui,sans-serif';X.textAlign='center';const w=X.measureText(a.name).width+12,on=spk==a.id;
+ rr(x-w/2,ty-9,w,17,8,on?'#ffc400':'rgba(18,20,34,.8)');X.fillStyle=on?'#1a1a1a':'#fff';X.fillText(a.name,x,ty+3);
+ if(on){X.fillText('🎤',x,ty-13)}
+ if(perform&&(a.id=='g0'||a.id=='g1')){X.fillStyle='#ffe066';X.font='bold 20px system-ui';X.fillText('♪',x+16+Math.sin(T*4)*6,ty-18-((T*30)%25));X.fillText('♫',x-18,ty-22-((T*24+10)%25))}}
+function frame(){hall();const O=[table(480,222,290,'ĐOÀN CHỦ TỊCH','#1e7fc4','#fff'),table(815,246,170,'ĐOÀN THƯ KÝ','#fff','#000'),
+ obj(262,()=>{rr(606,246,30,16,2,'#6b4a2e')}),obj(498,()=>{rr(860,470,62,28,3,'#7a5232');X.fillStyle='#fff';X.font='10px system-ui';X.textAlign='center';X.fillText('Bàn điểm danh',891,488)}),obj(522,()=>rr(900,508,32,14,2,'#333'))];
+ if(boxOn)O.push(obj(290,()=>{rr(456,258,48,32,3,'#d8d8d8');X.fillStyle='#222';X.fillRect(468,262,24,3);X.font='bold 10px system-ui';X.textAlign='center';X.fillText(boxN?'Phiếu: '+boxN:'THÙNG PHIẾU',480,282)}));
+ AL.forEach(a=>O.push(obj(a.y,()=>person(a))));O.sort((p,q)=>p.y-q.y).forEach(o=>o.f());
+ if(vt){rr(16,16,300,34,8,'rgba(0,0,0,.72)');X.fillStyle='#fff';X.font='bold 14px system-ui';X.textAlign='left';X.fillText(vt,28,38)}
+ if(rest){X.font='20px system-ui';X.textAlign='center';X.fillText('🥤 🍰 ☕ 🍪',480,300)}}
+let last=0;
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(playing){const d=dt*spd;T+=d;
+ AL.forEach(a=>{a.s=Math.max(.62,.45+.55*(a.y-200)/275);a.mv=false;if(a.w>0){a.w-=d;return}const p=a.path[0];if(!p){a.sit=a.mat&&!a.stand&&a.id!='ktv'?1:a.sit;return}const dx=p.x-a.x,dy=p.y-a.y,dd=Math.hypot(dx,dy),st=170*d;a.sit=0;if(dd<=st){a.x=p.x;a.y=p.y;a.w=p.w;a.path.shift();p.cb&&p.cb()}else{a.x+=dx/dd*st;a.y+=dy/dd*st;a.mv=true}});
+ el+=d;if(idx>=0&&el>=ST[idx].d){if(idx+1<ST.length)start(idx+1);else{playing=false;$('pp').textContent='Đã xong';music(null)}}
+ let ps=0;for(let i=0;i<idx;i++)ps+=ST[i].d;$('pr').firstChild.style.width=(100*(ps+el)/TOT)+'%'}
+ AL.forEach(a=>{a.s=Math.max(.62,.45+.55*(a.y-200)/275);if(!a.path.length&&!a.mv)a.sit=(a.mat&&!a.stand)?1:(a.id=='ktv'?1:0)});
+ frame();requestAnimationFrame(loop)}
+function play(){ac();$('go').style.display='none';playing=true;$('pp').textContent='Tạm dừng';if(idx<0){init2()}if(window.speechSynthesis)speechSynthesis.resume()}
+function init2(){start(0)}
+$('st').onclick=play;
+$('pp').onclick=()=>{if(idx<0)return play();if(done&&!playing)return;playing=!playing;$('pp').textContent=playing?'Tạm dừng':'Tiếp tục';if(window.speechSynthesis)playing?speechSynthesis.resume():speechSynthesis.pause()};
+$('rp').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();music(null);init();ac();playing=true;$('go').style.display='none';$('pp').textContent='Tạm dừng';start(0)};
+$('sp').onclick=()=>{spd=spd==1?1.5:spd==1.5?2:1;$('sp').textContent='Tốc độ '+spd+'×'};
+$('mu').onclick=()=>{muted=!muted;$('mu').textContent='Âm thanh: '+(muted?'tắt':'bật');if(muted&&window.speechSynthesis)speechSynthesis.cancel()};
+$('vo').onclick=()=>{if(!viVoice()){$('vo').textContent='Máy không có giọng tiếng Việt';return}vo=!vo;$('vo').textContent='Giọng đọc: '+(vo?'bật':'tắt');if(!vo)speechSynthesis.cancel()};
+init();$('cap').textContent='Bấm Phát để xem video mô phỏng Đại hội.';requestAnimationFrame(loop);
+</script></body></html>
